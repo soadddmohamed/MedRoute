@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedRoute AI - Smart Medical Triage</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header class="navbar" id="navbar" style="display: none;">
+    <div class="container nav-content">
+      <div class="logo">
+        <span class="logo-icon">+</span>
+        <span>MedRoute <strong>AI</strong></span>
+      </div>
+      <div class="nav-right">
+        <div class="selected-counter" id="selectedCounter">
+          Selected: <span id="countNum">0</span>
+        </div>
+        <div class="user-badge" id="userBadge">Patient</div>
+        <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 1. LOGIN VIEW ==================== -->
+  <main class="auth-wrapper" id="loginView">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="logo-icon large">+</div>
+        <h1>Welcome to MedRoute <strong>AI</strong></h1>
+        <p>Sign in to check your symptoms, find the right specialty, and book top doctors.</p>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="patient@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary full-width">Sign In</button>
+      </form>
+
+      <div class="divider"><span>OR</span></div>
+
+      <button type="button" class="btn btn-secondary full-width" id="guestBtn">
+        Continue as Guest
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== 2. SYMPTOM CHECKER VIEW ==================== -->
+  <main class="container main-wrapper" id="checkerView" style="display: none;">
+    
+    <!-- Progress Section -->
+    <section class="progress-section">
+      <div class="progress-header">
+        <span class="step-label" id="stepLabel">Group 1 of 16</span>
+        <span class="step-percent" id="stepPercent">6%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+    </section>
+
+    <!-- Symptom Selection Card -->
+    <section class="card">
+      <div class="card-header">
+        <h1 id="categoryTitle">Skin & Hair (Part 1)</h1>
+        <p class="subtitle">Select any symptoms you are currently experiencing, or skip to the next group.</p>
+        
+        <div class="search-box">
+          <input type="text" id="filterInput" placeholder="Filter symptoms in this group...">
+        </div>
+      </div>
+
+      <div class="symptoms-grid" id="symptomsGrid"></div>
+
+      <!-- Selected Chips Preview -->
+      <div class="selected-preview" id="selectedPreview" style="display: none;">
+        <span class="preview-label">Your selected symptoms:</span>
+        <div class="chips-container" id="chipsContainer"></div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="card-footer">
+        <button type="button" class="btn btn-ghost" id="prevBtn" disabled>← Previous</button>
+        
+        <div class="right-actions">
+          <button type="button" class="btn btn-secondary" id="skipBtn">Skip Group</button>
+          <button type="button" class="btn btn-primary" id="nextBtn">Next Group →</button>
+          <button type="button" class="btn btn-success" id="doneBtn">Done & Find Specialist</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 3. FIND SPECIALIST VIEW ==================== -->
+  <main class="container main-wrapper" id="specialistView" style="display: none;">
+    <section class="card specialist-card">
+      <div class="ai-badge">AI Diagnosis Triage Complete</div>
+      <h1 class="specialist-heading">Recommended Medical Specialty</h1>
+      <p class="subtitle">Based on the symptoms you selected, our AI recommends consulting:</p>
+
+      <!-- Main Recommended Specialty Box -->
+      <div class="specialty-hero" id="specialtyHero">
+        <div class="specialty-icon" id="specialtyIcon">🩺</div>
+        <div class="specialty-info">
+          <div class="match-tag" id="matchConfidence">94% Match</div>
+          <h2 id="recommendedSpecialtyName">Dermatology</h2>
+          <p id="specialtyDescription">Specializes in conditions involving the skin, hair, scalp, and nails.</p>
+        </div>
+      </div>
+
+      <!-- Alternative Specialty if applicable -->
+      <div class="alt-specialty" id="altSpecialtyBox" style="display: none;">
+        <span>Secondary / Alternative Specialty:</span>
+        <strong id="altSpecialtyName">Internal Medicine</strong>
+      </div>
+
+      <!-- Summary of Selected Symptoms -->
+      <div class="summary-box">
+        <h4>Analyzed Symptoms (<span id="analyzedCount">0</span>):</h4>
+        <div class="final-symptoms-list" id="finalSymptomsList"></div>
+      </div>
+
+      <div class="card-footer">
+        <button type="button" class="btn btn-secondary" id="backToSymptomsBtn">← Edit Symptoms</button>
+        <button type="button" class="btn btn-primary" id="goToDoctorsBtn">Find Doctors in this Specialty →</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 4. FIND DOCTOR VIEW ==================== -->
+  <main class="container main-wrapper" id="doctorView" style="display: none;">
+    <div class="doctors-header">
+      <div>
+        <button type="button" class="btn-link" id="backToSpecialistBtn">← Back to Specialty</button>
+        <h1>Available <span id="doctorSpecialtyTitle" class="highlight-text">Dermatology</span> Doctors</h1>
+        <p class="subtitle">Select a verified specialist near you to book an appointment.</p>
+      </div>
+
+      <!-- Filter by City -->
+      <div class="city-filter">
+        <select id="cityFilter">
+          <option value="all">All Cities</option>
+          <option value="Mansoura">Mansoura</option>
+          <option value="El Mahalla">El Mahalla</option>
+          <option value="Cairo">Cairo</option>
+          <option value="Alexandria">Alexandria</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Doctors Grid -->
+    <div class="doctors-grid" id="doctorsGrid">
+      <!-- Doctor cards injected via JS -->
+    </div>
+  </main>
+
+  <!-- Booking Confirmation Modal -->
+  <div class="modal-overlay" id="bookingModal" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-icon">✓</div>
+      <h2>Appointment Request Sent!</h2>
+      <p id="bookingDetails">Your booking request with Dr. Ahmed has been confirmed.</p>
+      <button type="button" class="btn btn-primary full-width" id="closeModalBtn">Done</button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DATA: SYMPTOM GROUPS ====================
+    const symptomGroups = [
+      {
+        category: "Skin & Hair (Part 1)",
+        specialty: "Dermatology",
+        symptoms: [
+          "skin swelling", "abnormal appearing skin", "skin lesion", "skin rash",
+          "acne or pimples", "skin dryness, peeling, scaliness, or roughness",
+          "itching of skin", "skin moles", "skin growth", "skin irritation", "warts"
+        ]
+      },
+      {
+        category: "Skin, Scalp & Infections (Part 2)",
+        specialty: "Dermatology",
+        symptoms: [
+          "irregular appearing scalp", "itchy scalp", "too little hair", "dry or flaky scalp",
+          "skin on leg or foot looks infected", "skin on arm or hand looks infected",
+          "allergic reaction", "lip swelling", "jaundice", "lack of growth"
+        ]
+      },
+      {
+        category: "Ear, Nose & Sinuses",
+        specialty: "ENT (Otolaryngology)",
+        symptoms: [
+          "ear pain", "diminished hearing", "plugged feeling in ear", "fluid in ear",
+          "redness in ear", "ringing in ear", "itchy ear(s)", "pus draining from ear",
+          "bleeding from ear", "painful sinuses", "sinus congestion", "nosebleed", "nasal congestion"
+        ]
+      },
+      {
+        category: "Eye & Vision",
+        specialty: "Ophthalmology",
+        symptoms: [
+          "pain in eye", "diminished vision", "eye redness", "symptoms of eye",
+          "foreign body sensation in eye", "lacrimation", "itchiness of eye",
+          "spots or clouds in vision", "white discharge from eye", "eye burns or stings",
+          "double vision", "eyelid swelling", "abnormal movement of eyelid"
+        ]
+      },
+      {
+        category: "Mouth, Throat & Neck",
+        specialty: "Dentistry & ENT",
+        symptoms: [
+          "toothache", "gum pain", "jaw swelling", "pain in gums", "mouth ulcer",
+          "throat feels tight", "sore throat", "mouth pain", "difficulty in swallowing",
+          "bleeding gums", "mouth dryness", "swollen or red tonsils", "neck swelling", "neck mass"
+        ]
+      },
+      {
+        category: "Chest & Respiratory",
+        specialty: "Pulmonology",
+        symptoms: [
+          "wheezing", "chest tightness", "coughing up sputum", "burning chest pain",
+          "cough", "hurts to breath", "congestion in chest", "sharp chest pain"
+        ]
+      },
+      {
+        category: "Heart & Circulation",
+        specialty: "Cardiology",
+        symptoms: [
+          "palpitations", "irregular heartbeat", "increased heart rate", "fainting",
+          "decreased heart rate", "peripheral edema", "fluid retention", "lymphedema"
+        ]
+      },
+      {
+        category: "Digestive & Abdominal (Part 1)",
+        specialty: "Gastroenterology",
+        symptoms: [
+          "nausea", "diarrhea", "blood in stool", "heartburn", "upper abdominal pain",
+          "burning abdominal pain", "lower abdominal pain", "vomiting", "decreased appetite"
+        ]
+      },
+      {
+        category: "Digestive & Abdominal (Part 2)",
+        specialty: "Gastroenterology",
+        symptoms: [
+          "rectal bleeding", "changes in stool appearance", "melena", "regurgitation.1",
+          "constipation", "stomach bloating", "side pain"
+        ]
+      },
+      {
+        category: "Urinary & Kidney",
+        specialty: "Urology",
+        symptoms: [
+          "blood in urine", "retention of urine", "painful urination", "frequent urination",
+          "symptoms of bladder", "involuntary urination", "suprapubic pain",
+          "excessive urination at night", "low urine output", "hesitancy"
+        ]
+      },
+      {
+        category: "Reproductive & Pelvic",
+        specialty: "Gynecology / Urology",
+        symptoms: [
+          "symptoms of prostate", "pain in testicles", "impotence", "swelling of scrotum",
+          "groin pain", "mass in scrotum", "loss of sex drive", "penis pain",
+          "recent pregnancy", "pelvic pain", "infertility", "pain during pregnancy",
+          "penis redness", "vaginal discharge"
+        ]
+      },
+      {
+        category: "Bones, Joints & Back",
+        specialty: "Orthopedics",
+        symptoms: [
+          "hip pain", "knee pain", "back pain", "leg pain", "low back pain",
+          "knee swelling", "ankle pain", "shoulder pain", "wrist swelling",
+          "wrist pain", "joint pain", "ankle swelling", "neck pain"
+        ]
+      },
+      {
+        category: "Muscles & Limbs",
+        specialty: "Orthopedics",
+        symptoms: [
+          "elbow pain", "elbow swelling", "arm pain", "hand or finger pain",
+          "arm lump or mass", "arm stiffness or tightness", "shoulder stiffness or tightness",
+          "knee weakness", "knee stiffness or tightness", "stiffness all over",
+          "arm swelling", "leg weakness", "back cramps or spasms"
+        ]
+      },
+      {
+        category: "Neurological & Face",
+        specialty: "Neurology",
+        symptoms: [
+          "facial pain", "dizziness", "frontal headache", "loss of sensation",
+          "paresthesia", "abnormal involuntary movements", "problems with movement",
+          "weakness", "symptoms of the face", "disturbance of memory"
+        ]
+      },
+      {
+        category: "Mental Health & Behavior",
+        specialty: "Psychiatry",
+        symptoms: [
+          "depression", "anxiety and nervousness", "depressive or psychotic symptoms",
+          "excessive anger", "hostile behavior", "delusions or hallucinations", "insomnia",
+          "fears and phobias", "temper problems", "antisocial behavior",
+          "obsessions and compulsions", "low self-esteem", "hysterical behavior"
+        ]
+      },
+      {
+        category: "General & Lifestyle",
+        specialty: "Internal Medicine",
+        symptoms: [
+          "flu-like syndrome", "feeling ill", "fever", "chills", "fatigue",
+          "drug abuse", "abusing alcohol", "smoking problems"
+        ]
+      }
+    ];
+
+    // ==================== DATA: SPECIALTY METADATA ====================
+    const specialtyDetails = {
+      "Dermatology": { icon: "🧴", desc: "Diagnosis and treatment of skin, hair, scalp, and nail disorders." },
+      "ENT (Otolaryngology)": { icon: "👂", desc: "Specialized care for ear, nose, sinus, and throat conditions." },
+      "Ophthalmology": { icon: "👁️", desc: "Comprehensive eye exams, vision care, and ocular treatments." },
+      "Dentistry & ENT": { icon: "🦷", desc: "Oral health, teeth, gums, jaw, and upper throat specialists." },
+      "Pulmonology": { icon: "🫁", desc: "Respiratory system, lungs, breathing difficulties, and chest care." },
+      "Cardiology": { icon: "❤️", desc: "Heart rhythm, blood pressure, and cardiovascular system specialists." },
+      "Gastroenterology": { icon: "🩺", desc: "Digestive tract, stomach, liver, and abdominal health." },
+      "Urology": { icon: "💧", desc: "Urinary tract, bladder, and kidney health specialists." },
+      "Gynecology / Urology": { icon: "⚕️", desc: "Reproductive, pelvic, and pregnancy-related medical care." },
+      "Orthopedics": { icon: "🦴", desc: "Bones, joints, spine, ligaments, and musculoskeletal system." },
+      "Neurology": { icon: "🧠", desc: "Brain, spinal cord, nerves, headaches, and movement disorders." },
+      "Psychiatry": { icon: "💬", desc: "Mental health, mood, anxiety, sleep, and behavioral support." },
+      "Internal Medicine": { icon: "🏥", desc: "General adult medicine, systemic infections, and primary diagnosis." }
+    };
+
+    // ==================== DATA: MOCK DOCTORS ====================
+    const mockDoctors = [
+      { name: "Dr. Karim El-Sayed", specialty: "Dermatology", city: "Mansoura", rating: "4.9", reviews: 142, fee: "350 EGP", exp: "12 yrs exp", nextSlot: "Today, 6:00 PM" },
+      { name: "Dr. Nourhan Tarek", specialty: "Dermatology", city: "El Mahalla", rating: "4.8", reviews: 98, fee: "300 EGP", exp: "9 yrs exp", nextSlot: "Tomorrow, 2:00 PM" },
+      { name: "Dr. Mahmoud Hassan", specialty: "Cardiology", city: "Mansoura", rating: "4.9", reviews: 210, fee: "450 EGP", exp: "15 yrs exp", nextSlot: "Today, 8:30 PM" },
+      { name: "Dr. Salma Adel", specialty: "ENT (Otolaryngology)", city: "Cairo", rating: "4.7", reviews: 85, fee: "400 EGP", exp: "10 yrs exp", nextSlot: "Tomorrow, 4:00 PM" },
+      { name: "Dr. Youssef Nabil", specialty: "Orthopedics", city: "El Mahalla", rating: "4.8", reviews: 164, fee: "350 EGP", exp: "14 yrs exp", nextSlot: "Today, 7:15 PM" },
+      { name: "Dr. Huda Mansour", specialty: "Gastroenterology", city: "Mansoura", rating: "4.9", reviews: 190, fee: "400 EGP", exp: "13 yrs exp", nextSlot: "Tomorrow, 1:00 PM" },
+      { name: "Dr. Tamer Shawky", specialty: "Neurology", city: "Cairo", rating: "4.8", reviews: 130, fee: "500 EGP", exp: "16 yrs exp", nextSlot: "Today, 9:00 PM" },
+      { name: "Dr. Mona Ibrahim", specialty: "Ophthalmology", city: "Alexandria", rating: "4.9", reviews: 175, fee: "350 EGP", exp: "11 yrs exp", nextSlot: "Tomorrow, 5:30 PM" },
+      { name: "Dr. Omar Farouk", specialty: "Pulmonology", city: "Mansoura", rating: "4.7", reviews: 112, fee: "350 EGP", exp: "10 yrs exp", nextSlot: "Today, 6:45 PM" },
+      { name: "Dr. Dina Samy", specialty: "Psychiatry", city: "Cairo", rating: "4.9", reviews: 220, fee: "500 EGP", exp: "12 yrs exp", nextSlot: "Tomorrow, 3:00 PM" },
+      { name: "Dr. Sherif Gamal", specialty: "Urology", city: "El Mahalla", rating: "4.8", reviews: 94, fee: "350 EGP", exp: "11 yrs exp", nextSlot: "Today, 8:00 PM" },
+      { name: "Dr. Rania Mostafa", specialty: "Internal Medicine", city: "Mansoura", rating: "4.8", reviews: 155, fee: "300 EGP", exp: "14 yrs exp", nextSlot: "Today, 5:00 PM" }
+    ];
+
+    // ==================== STATE ====================
+    let currentStep = 0;
+    const selectedSymptoms = new Set();
+    let determinedSpecialty = "Internal Medicine";
+
+    // ==================== VIEW SWITCHER ====================
+    function showView(viewId) {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('checkerView').style.display = 'none';
+      document.getElementById('specialistView').style.display = 'none';
+      document.getElementById('doctorView').style.display = 'none';
+
+      const navbar = document.getElementById('navbar');
+      if (viewId === 'loginView') {
+        navbar.style.display = 'none';
+        document.getElementById('loginView').style.display = 'flex';
+      } else {
+        navbar.style.display = 'block';
+        document.getElementById(viewId).style.display = 'block';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== 1. LOGIN LOGIC ====================
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const username = email.split('@')[0];
+      document.getElementById('userBadge').textContent = username;
+      showView('checkerView');
+      renderStep();
+    });
+
+    document.getElementById('guestBtn').addEventListener('click', () => {
+      document.getElementById('userBadge').textContent = "Guest Patient";
+      showView('checkerView');
+      renderStep();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      showView('loginView');
+    });
+
+    // ==================== 2. SYMPTOM CHECKER LOGIC ====================
+    const stepLabel = document.getElementById('stepLabel');
+    const stepPercent = document.getElementById('stepPercent');
+    const progressBar = document.getElementById('progressBar');
+    const categoryTitle = document.getElementById('categoryTitle');
+    const symptomsGrid = document.getElementById('symptomsGrid');
+    const filterInput = document.getElementById('filterInput');
+    const countNum = document.getElementById('countNum');
+    const selectedPreview = document.getElementById('selectedPreview');
+    const chipsContainer = document.getElementById('chipsContainer');
+
+    const prevBtn = document.getElementById('prevBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const doneBtn = document.getElementById('doneBtn');
+
+    function renderStep() {
+      const group = symptomGroups[currentStep];
+      const total = symptomGroups.length;
+      const percent = Math.round(((currentStep + 1) / total) * 100);
+
+      stepLabel.textContent = `Group ${currentStep + 1} of ${total}`;
+      stepPercent.textContent = `${percent}%`;
+      progressBar.style.width = `${percent}%`;
+      categoryTitle.textContent = group.category;
+      filterInput.value = '';
+
+      renderSymptoms(group.symptoms);
+
+      prevBtn.disabled = currentStep === 0;
+      if (currentStep === total - 1) {
+        nextBtn.style.display = 'none';
+        skipBtn.style.display = 'none';
+      } else {
+        nextBtn.style.display = 'inline-flex';
+        skipBtn.style.display = 'inline-flex';
+      }
+    }
+
+    function renderSymptoms(list) {
+      symptomsGrid.innerHTML = '';
+      list.forEach(symptom => {
+        const isSelected = selectedSymptoms.has(symptom);
+        const label = document.createElement('label');
+        label.className = `symptom-item ${isSelected ? 'selected' : ''}`;
+        const displayName = symptom.replace('.1', '');
+
+        label.innerHTML = `
+          <input type="checkbox" value="${symptom}" ${isSelected ? 'checked' : ''}>
+          <span class="checkmark"></span>
+          <span class="symptom-text">${displayName}</span>
+        `;
+
+        label.querySelector('input').addEventListener('change', (e) => {
+          if (e.target.checked) {
+            selectedSymptoms.add(symptom);
+            label.classList.add('selected');
+          } else {
+            selectedSymptoms.delete(symptom);
+            label.classList.remove('selected');
+          }
+          updateSelectedUI();
+        });
+
+        symptomsGrid.appendChild(label);
+      });
+    }
+
+    function updateSelectedUI() {
+      countNum.textContent = selectedSymptoms.size;
+      if (selectedSymptoms.size > 0) {
+        selectedPreview.style.display = 'block';
+        chipsContainer.innerHTML = '';
+        selectedSymptoms.forEach(sym => {
+          const chip = document.createElement('span');
+          chip.className = 'chip';
+          chip.innerHTML = `${sym.replace('.1', '')} <button type="button">&times;</button>`;
+          chip.querySelector('button').addEventListener('click', () => {
+            selectedSymptoms.delete(sym);
+            updateSelectedUI();
+            renderStep();
+          });
+          chipsContainer.appendChild(chip);
+        });
+      } else {
+        selectedPreview.style.display = 'none';
+      }
+    }
+
+    filterInput.addEventListener('input', (e) => {
+      const term = e.target.value.toLowerCase();
+      const filtered = symptomGroups[currentStep].symptoms.filter(s => s.toLowerCase().includes(term));
+      renderSymptoms(filtered);
+    });
+
+    prevBtn.addEventListener('click', () => {
+      if (currentStep > 0) { currentStep--; renderStep(); }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (currentStep < symptomGroups.length - 1) { currentStep++; renderStep(); }
+    });
+
+    skipBtn.addEventListener('click', () => {
+      if (currentStep < symptomGroups.length - 1) { currentStep++; renderStep(); }
+    });
+
+    // ==================== 3. FIND SPECIALIST LOGIC ====================
+    doneBtn.addEventListener('click', () => {
+      if (selectedSymptoms.size === 0) {
+        alert("Please select at least one symptom before continuing.");
+        return;
+      }
+
+      // حساب التخصص الأنسب بناءً على الأعراض المختارة (يمكن استبدالها بـ API الموديل)
+      const scores = {};
+      selectedSymptoms.forEach(sym => {
+        const group = symptomGroups.find(g => g.symptoms.includes(sym));
+        if (group) {
+          scores[group.specialty] = (scores[group.specialty] || 0) + 1;
+        }
+      });
+
+      const sortedSpecialties = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+      determinedSpecialty = sortedSpecialties[0][0];
+      const topScore = sortedSpecialties[0][1];
+      const confidence = Math.min(98, Math.round((topScore / selectedSymptoms.size) * 100) + 15);
+
+      // Update Specialist UI
+      const info = specialtyDetails[determinedSpecialty] || specialtyDetails["Internal Medicine"];
+      document.getElementById('specialtyIcon').textContent = info.icon;
+      document.getElementById('recommendedSpecialtyName').textContent = determinedSpecialty;
+      document.getElementById('specialtyDescription').textContent = info.desc;
+      document.getElementById('matchConfidence').textContent = `${confidence}% AI Match`;
+
+      if (sortedSpecialties.length > 1) {
+        document.getElementById('altSpecialtyBox').style.display = 'flex';
+        document.getElementById('altSpecialtyName').textContent = sortedSpecialties[1][0];
+      } else {
+        document.getElementById('altSpecialtyBox').style.display = 'none';
+      }
+
+      document.getElementById('analyzedCount').textContent = selectedSymptoms.size;
+      const finalList = document.getElementById('finalSymptomsList');
+      finalList.innerHTML = '';
+      selectedSymptoms.forEach(sym => {
+        const badge = document.createElement('span');
+        badge.className = 'final-badge';
+        badge.textContent = sym.replace('.1', '');
+        finalList.appendChild(badge);
+      });
+
+      showView('specialistView');
+    });
+
+    document.getElementById('backToSymptomsBtn').addEventListener('click', () => {
+      showView('checkerView');
+    });
+
+    // ==================== 4. FIND DOCTOR LOGIC ====================
+    document.getElementById('goToDoctorsBtn').addEventListener('click', () => {
+      document.getElementById('doctorSpecialtyTitle').textContent = determinedSpecialty;
+      document.getElementById('cityFilter').value = 'all';
+      renderDoctors(determinedSpecialty, 'all');
+      showView('doctorView');
+    });
+
+    document.getElementById('backToSpecialistBtn').addEventListener('click', () => {
+      showView('specialistView');
+    });
+
+    document.getElementById('cityFilter').addEventListener('change', (e) => {
+      renderDoctors(determinedSpecialty, e.target.value);
+    });
+
+    function renderDoctors(specialty, city) {
+      const grid = document.getElementById('doctorsGrid');
+      grid.innerHTML = '';
+
+      // فلترة الأطباء حسب التخصص والمدينة
+      let filtered = mockDoctors.filter(d => d.specialty === specialty);
+      if (city !== 'all') {
+        filtered = filtered.filter(d => d.city === city);
+      }
+
+      // لو مفيش دكتور في نفس التخصص في المدينة دي نعرض أطباء التخصص أو الباطنة كبديل
+      if (filtered.length === 0) {
+        filtered = mockDoctors.filter(d => d.specialty === specialty || d.specialty === "Internal Medicine");
+      }
+
+      filtered.forEach(doc => {
+        const card = document.createElement('div');
+        card.className = 'doctor-card';
+        card.innerHTML = `
+          <div class="doc-top">
+            <div class="doc-avatar">${doc.name.split(' ')[1][0]}</div>
+            <div>
+              <h3>${doc.name}</h3>
+              <span class="doc-spec">${doc.specialty} • ${doc.exp}</span>
+            </div>
+          </div>
+
+          <div class="doc-meta">
+            <span>📍 ${doc.city}</span>
+            <span>⭐ ${doc.rating} (${doc.reviews})</span>
+          </div>
+
+          <div class="doc-bottom">
+            <div>
+              <span class="fee-label">Consultation</span>
+              <strong class="fee-val">${doc.fee}</strong>
+            </div>
+            <button type="button" class="btn btn-primary book-btn">Book (${doc.nextSlot})</button>
+          </div>
+        `;
+
+        card.querySelector('.book-btn').addEventListener('click', () => {
+          document.getElementById('bookingDetails').textContent = 
+            `Your appointment with ${doc.name} (${doc.specialty}) in ${doc.city} for ${doc.nextSlot} has been booked.`;
+          document.getElementById('bookingModal').style.display = 'flex';
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      document.getElementById('bookingModal').style.display = 'none';
+    });
+  </script>
+</body>
+</html>
